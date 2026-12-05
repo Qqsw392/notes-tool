@@ -1,0 +1,798 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>记东西小工具</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#F4F9F7;
+    --surface:#FFFFFF;
+    --surface-2:#EAF3F0;
+    --fg:#123B36;
+    --fg-strong:#0B2723;
+    --muted:#5A6F6A;
+    --border:#D3E2DD;
+    --border-strong:#B9D2CB;
+    --primary:#0D9488;
+    --primary-hover:#0B7C72;
+    --primary-soft:#CCECE7;
+    --on-primary:#FFFFFF;
+    --accent:#EA580C;
+    --accent-hover:#C74A0A;
+    --on-accent:#FFFFFF;
+    --danger:#DC2626;
+    --danger-soft:#FDECEC;
+    --pin:#B45309;
+    --pin-soft:#FEF3C7;
+    --ring:#0D9488;
+    --overlay:rgba(9,32,28,.48);
+    --cat-学习:#0D9488;
+    --cat-工作:#2563EB;
+    --cat-生活:#DB2777;
+    --cat-想法:#7C3AED;
+    --cat-代码:#EA580C;
+    --cat-其他:#64748B;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#0B1412;
+      --surface:#14201D;
+      --surface-2:#1B2B27;
+      --fg:#DCEDE9;
+      --fg-strong:#F2FAF8;
+      --muted:#93ACA5;
+      --border:#263B36;
+      --border-strong:#35524B;
+      --primary:#2DD4BF;
+      --primary-hover:#5EEAD4;
+      --primary-soft:#123B36;
+      --on-primary:#06231F;
+      --accent:#FB923C;
+      --accent-hover:#FDBA74;
+      --on-accent:#2A1200;
+      --danger:#F87171;
+      --danger-soft:#3A1D1D;
+      --pin:#FBBF24;
+      --pin-soft:#3A2E10;
+      --ring:#2DD4BF;
+      --overlay:rgba(0,0,0,.62);
+      --cat-学习:#2DD4BF;
+      --cat-工作:#60A5FA;
+      --cat-生活:#F472B6;
+      --cat-想法:#A78BFA;
+      --cat-代码:#FB923C;
+      --cat-其他:#94A3B8;
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    margin:0;background:var(--bg);color:var(--fg);
+    font-family:"Plus Jakarta Sans","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",system-ui,sans-serif;
+    font-size:16px;line-height:1.55;
+  }
+  button,[role="button"],select,input,textarea{font:inherit;color:inherit}
+  button{cursor:pointer}
+  :focus-visible{outline:3px solid var(--ring);outline-offset:2px;border-radius:6px}
+  .wrap{max-width:1120px;margin:0 auto;padding:20px 16px 96px}
+
+  /* ---------- Toolbar ---------- */
+  .toolbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:14px}
+  .search{
+    flex:1 1 260px;display:flex;align-items:center;gap:10px;
+    background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:0 14px;min-height:48px;
+    transition:border-color .18s ease;
+  }
+  .search:focus-within{border-color:var(--primary)}
+  .search svg{flex:none;color:var(--muted)}
+  .search input{flex:1;border:0;background:transparent;outline:none;min-height:46px;font-size:16px;color:var(--fg)}
+  .search input::placeholder{color:var(--muted)}
+  .search .clear{
+    display:none;border:0;background:var(--surface-2);border-radius:999px;width:28px;height:28px;min-height:28px;
+    align-items:center;justify-content:center;color:var(--muted);flex:none;
+  }
+  .search.has-text .clear{display:inline-flex}
+  .btn-new{
+    display:inline-flex;align-items:center;gap:8px;border:0;border-radius:12px;min-height:48px;padding:0 20px;
+    background:var(--accent);color:var(--on-accent);font-weight:700;font-size:15px;
+    transition:background .18s ease,transform .12s ease;
+  }
+  .btn-new:hover{background:var(--accent-hover)}
+  .btn-new:active{transform:scale(.98)}
+  .stats{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin:2px 2px 14px;color:var(--muted);font-size:13.5px}
+  .stats b{color:var(--fg-strong);font-weight:700}
+  .stats .save-state{margin-left:auto;display:inline-flex;align-items:center;gap:6px}
+  .stats .dot{width:8px;height:8px;border-radius:50%;background:var(--primary);flex:none}
+  .stats .dot.saving{background:var(--accent)}
+
+  /* ---------- Category chips ---------- */
+  .chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+  .chip{
+    display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:6px 14px;border-radius:999px;
+    background:var(--surface);border:1.5px solid var(--border);font-size:14px;font-weight:600;color:var(--fg);
+    transition:border-color .15s ease,background .15s ease,color .15s ease;
+  }
+  .chip:hover{border-color:var(--border-strong)}
+  .chip[aria-pressed="true"]{background:var(--primary);border-color:var(--primary);color:var(--on-primary)}
+  .chip .cdot{width:8px;height:8px;border-radius:50%;flex:none}
+  .chip[aria-pressed="true"] .cdot{background:currentColor}
+  .chip .cnt{font-size:12px;font-weight:700;background:var(--surface-2);border-radius:999px;padding:1px 7px;color:var(--muted)}
+  .chip[aria-pressed="true"] .cnt{background:rgba(255,255,255,.22);color:inherit}
+  @media (prefers-color-scheme: dark){ .chip[aria-pressed="true"] .cnt{background:rgba(0,0,0,.25)} }
+
+  /* ---------- Notes grid ---------- */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:14px}
+  .card{
+    background:var(--surface);border:1.5px solid var(--border);border-radius:14px;padding:16px 16px 12px;
+    display:flex;flex-direction:column;gap:8px;min-height:168px;text-align:left;width:100%;
+    transition:border-color .18s ease,background .18s ease;
+    position:relative;
+  }
+  .card:hover{border-color:var(--border-strong)}
+  .card.is-pinned{border-color:var(--pin);background:linear-gradient(0deg,var(--pin-soft),var(--pin-soft)) no-repeat var(--surface);background-size:100% 4px;background-position:top left}
+  .card-top{display:flex;align-items:flex-start;gap:8px}
+  .card h3{
+    margin:0;font-size:16.5px;font-weight:700;color:var(--fg-strong);line-height:1.4;flex:1;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;
+  }
+  .icon-btn{
+    flex:none;display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;min-height:38px;
+    border:1.5px solid transparent;background:transparent;border-radius:10px;color:var(--muted);
+    transition:background .15s ease,color .15s ease,border-color .15s ease;
+  }
+  .icon-btn:hover{background:var(--surface-2);color:var(--fg-strong)}
+  .icon-btn.active{color:var(--pin)}
+  .icon-btn.active svg{fill:currentColor}
+  .card .body{
+    margin:0;font-size:14px;color:var(--muted);line-height:1.65;white-space:pre-wrap;word-break:break-word;
+    display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden;flex:1;
+  }
+  .card .body:empty{display:none}
+  .card-foot{display:flex;align-items:center;gap:8px;margin-top:4px;padding-top:10px;border-top:1px solid var(--border)}
+  .tag{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--fg)}
+  .tag .cdot{width:7px;height:7px;border-radius:50%}
+  .card-foot time{margin-left:auto;font-size:12.5px;color:var(--muted);white-space:nowrap}
+  .card .del-confirm{
+    display:none;width:100%;align-items:center;gap:8px;background:var(--danger-soft);border-radius:10px;padding:8px 10px;font-size:13.5px;
+  }
+  .card.confirming .del-confirm{display:flex}
+  .card.confirming .card-foot{display:none}
+  .del-confirm span{flex:1;font-weight:600}
+  .del-confirm button{min-height:36px;border-radius:8px;padding:4px 12px;font-weight:700;font-size:13.5px}
+  .btn-danger{border:0;background:var(--danger);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-danger{color:#1F0505} }
+  .btn-ghost{border:1.5px solid var(--border);background:var(--surface);color:var(--fg)}
+
+  /* ---------- Empty state ---------- */
+  .empty{
+    border:1.5px dashed var(--border-strong);border-radius:16px;background:var(--surface);
+    padding:44px 20px;text-align:center;color:var(--muted);
+  }
+  .empty .big{font-size:17px;font-weight:700;color:var(--fg-strong);margin:12px 0 4px}
+  .empty p{margin:0 auto 18px;max-width:420px;font-size:14.5px}
+  .hidden{display:none !important}
+
+  /* ---------- Footer tools ---------- */
+  .tools{display:flex;flex-wrap:wrap;gap:10px;margin-top:26px;align-items:center}
+  .tool-btn{
+    display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:8px 14px;border-radius:10px;
+    background:var(--surface);border:1.5px solid var(--border);font-size:14px;font-weight:600;
+    transition:border-color .15s ease;
+  }
+  .tool-btn:hover{border-color:var(--border-strong)}
+  .tools .hint{font-size:13px;color:var(--muted)}
+
+  /* ---------- Editor sheet ---------- */
+  .overlay{
+    position:fixed;inset:0;background:var(--overlay);display:none;align-items:flex-end;justify-content:center;z-index:40;
+  }
+  .overlay.open{display:flex}
+  .sheet{
+    background:var(--surface);width:100%;max-width:720px;max-height:92dvh;overflow:auto;
+    border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));
+    animation:up .22s ease;
+  }
+  @media (min-width:760px){
+    .overlay{align-items:center;padding:24px}
+    .sheet{border-radius:20px;animation:pop .18s ease}
+  }
+  @keyframes up{from{transform:translateY(24px);opacity:.6}to{transform:none;opacity:1}}
+  @keyframes pop{from{transform:scale(.98);opacity:.6}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion: reduce){
+    .sheet{animation:none}
+    *{transition:none !important}
+  }
+  .sheet-head{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+  .sheet-head .state{font-size:13px;color:var(--muted);display:inline-flex;align-items:center;gap:6px}
+  .sheet-head .spacer{flex:1}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:13.5px;font-weight:700;color:var(--fg-strong);margin-bottom:7px}
+  .title-input{
+    width:100%;border:0;border-bottom:2px solid var(--border);background:transparent;outline:none;
+    font-size:22px;font-weight:800;color:var(--fg-strong);padding:6px 2px 10px;min-height:48px;
+  }
+  .title-input:focus{border-bottom-color:var(--primary)}
+  .title-input::placeholder{color:var(--muted);font-weight:600}
+  .row{display:flex;flex-wrap:wrap;gap:10px}
+  .row .field{flex:1 1 180px;margin-bottom:0}
+  select.cat-select{
+    width:100%;min-height:48px;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);
+    padding:8px 12px;font-size:15px;outline:none;
+  }
+  select.cat-select:focus{border-color:var(--primary)}
+  .pin-toggle{
+    display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:8px 14px;border-radius:10px;width:100%;
+    border:1.5px solid var(--border);background:var(--surface);font-weight:600;font-size:15px;justify-content:center;
+  }
+  .pin-toggle[aria-pressed="true"]{border-color:var(--pin);background:var(--pin-soft);color:var(--pin)}
+  .pin-toggle[aria-pressed="true"] svg{fill:currentColor}
+  textarea.content{
+    width:100%;min-height:220px;resize:vertical;border:1.5px solid var(--border);border-radius:12px;background:var(--surface);
+    padding:14px;font-size:16px;line-height:1.7;outline:none;color:var(--fg);
+  }
+  textarea.content:focus{border-color:var(--primary)}
+  .sheet-foot{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .sheet-foot .meta{font-size:13px;color:var(--muted);flex:1 1 140px}
+  .btn-done{
+    border:0;background:var(--primary);color:var(--on-primary);font-weight:700;min-height:48px;
+    padding:0 26px;border-radius:12px;font-size:15px;transition:background .18s ease;
+  }
+  .btn-done:hover{background:var(--primary-hover)}
+  .btn-del{
+    border:1.5px solid var(--border);background:var(--surface);color:var(--danger);font-weight:700;
+    min-height:48px;padding:0 16px;border-radius:12px;font-size:15px;display:inline-flex;align-items:center;gap:7px;
+  }
+  .btn-del.armed{background:var(--danger);border-color:var(--danger);color:#fff}
+  @media (prefers-color-scheme: dark){ .btn-del.armed{color:#1F0505} }
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(16px);
+    background:var(--fg-strong);color:var(--bg);font-size:14px;font-weight:600;padding:11px 18px;border-radius:999px;
+    opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;z-index:60;max-width:88vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translateX(-50%)}
+  .fab{
+    position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:30;
+    width:56px;height:56px;border-radius:50%;border:0;background:var(--accent);color:var(--on-accent);
+    display:none;align-items:center;justify-content:center;
+  }
+  .fab:active{transform:scale(.96)}
+  @media (max-width:640px){ .fab{display:inline-flex} .btn-new span{display:none} .btn-new{padding:0 14px} }
+</style>
+</head>
+<body>
+<main class="wrap">
+  <!-- 工具栏：搜索 + 新建 -->
+  <div class="toolbar">
+    <div class="search" id="searchBox">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+      <input id="searchInput" type="search" placeholder="搜索标题或内容…（Ctrl / ⌘ + K）" aria-label="搜索笔记" autocomplete="off" />
+      <button class="clear" id="clearSearch" aria-label="清除搜索">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <button class="btn-new" id="btnNew" aria-label="新建笔记">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      <span>新建笔记</span>
+    </button>
+  </div>
+
+  <div class="stats" aria-live="polite">
+    <span>共 <b id="statTotal">0</b> 条</span>
+    <span>置顶 <b id="statPinned">0</b> 条</span>
+    <span class="save-state"><span class="dot" id="saveDot"></span><span id="saveText">已保存在本机</span></span>
+  </div>
+
+  <!-- 分类筛选 -->
+  <div class="chips" id="chips" role="group" aria-label="按分类筛选"></div>
+
+  <!-- 笔记列表 -->
+  <section class="grid" id="grid" aria-label="笔记列表"></section>
+
+  <div class="empty hidden" id="emptyAll">
+    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="color:var(--primary)" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    <p class="big">还没有笔记</p>
+    <p>想到什么就记下来：学习笔记、代码片段、生活备忘、突然冒出来的想法，都可以放这儿。</p>
+    <button class="btn-new" id="btnNewEmpty"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg> 写第一条</button>
+  </div>
+
+  <div class="empty hidden" id="emptyFilter">
+    <p class="big">没找到符合的笔记</p>
+    <p>换个关键词，或者切回「全部」看看。</p>
+    <button class="tool-btn" id="btnResetFilter">清除筛选</button>
+  </div>
+
+  <!-- 备份工具 -->
+  <div class="tools">
+    <button class="tool-btn" id="btnExport">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></svg>
+      导出备份
+    </button>
+    <button class="tool-btn" id="btnImport">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></svg>
+      导入备份
+    </button>
+    <input type="file" id="fileImport" accept="application/json,.json" class="hidden" aria-label="选择备份文件" />
+    <span class="hint">笔记只存在这台设备的浏览器里，换设备前先导出一份备份。</span>
+  </div>
+</main>
+
+<!-- 移动端悬浮新建按钮 -->
+<button class="fab" id="fabNew" aria-label="新建笔记">
+  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<!-- 编辑器 -->
+<div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="editorTitleLabel">
+  <div class="sheet">
+    <div class="sheet-head">
+      <span class="state"><span class="dot" style="width:8px;height:8px;border-radius:50%;background:var(--primary);display:inline-block" id="editorDot"></span><span id="editorState">正在编辑</span></span>
+      <span class="spacer"></span>
+      <button class="icon-btn" id="btnCloseEditor" aria-label="关闭编辑器" style="border-color:var(--border)">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+
+    <div class="field">
+      <label id="editorTitleLabel" for="fTitle">标题</label>
+      <input class="title-input" id="fTitle" type="text" placeholder="给这条笔记起个标题" maxlength="80" autocomplete="off" />
+    </div>
+
+    <div class="row" style="margin-bottom:14px">
+      <div class="field">
+        <label for="fCat">分类</label>
+        <select class="cat-select" id="fCat"></select>
+      </div>
+      <div class="field">
+        <label id="pinLabel">置顶</label>
+        <button class="pin-toggle" id="fPin" aria-pressed="false" aria-labelledby="pinLabel">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg>
+          置顶这条
+        </button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="fBody">内容</label>
+      <textarea class="content" id="fBody" placeholder="写点什么…输入就会自动保存"></textarea>
+    </div>
+
+    <div class="sheet-foot">
+      <span class="meta" id="editorMeta"></span>
+      <button class="btn-del hidden" id="btnDelete">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+        <span id="btnDeleteText">删除</span>
+      </button>
+      <button class="btn-done" id="btnDone">完成</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  "use strict";
+  var KEY = "jidongxi.notes.v1";
+  var CATEGORIES = ["学习","工作","生活","想法","代码","其他"];
+  var CAT_COLORS = {"学习":"var(--cat-学习)","工作":"var(--cat-工作)","生活":"var(--cat-生活)","想法":"var(--cat-想法)","代码":"var(--cat-代码)","其他":"var(--cat-其他)"};
+
+  var grid = document.getElementById("grid");
+  var chipsEl = document.getElementById("chips");
+  var searchInput = document.getElementById("searchInput");
+  var searchBox = document.getElementById("searchBox");
+  var emptyAll = document.getElementById("emptyAll");
+  var emptyFilter = document.getElementById("emptyFilter");
+  var statTotal = document.getElementById("statTotal");
+  var statPinned = document.getElementById("statPinned");
+  var saveDot = document.getElementById("saveDot");
+  var saveText = document.getElementById("saveText");
+  var toastEl = document.getElementById("toast");
+  var overlay = document.getElementById("overlay");
+  var fTitle = document.getElementById("fTitle");
+  var fBody = document.getElementById("fBody");
+  var fCat = document.getElementById("fCat");
+  var fPin = document.getElementById("fPin");
+  var editorState = document.getElementById("editorState");
+  var editorMeta = document.getElementById("editorMeta");
+  var btnDelete = document.getElementById("btnDelete");
+  var btnDeleteText = document.getElementById("btnDeleteText");
+
+  var notes = [];
+  var filter = "全部"; /* 全部 | 置顶 | 分类名 */
+  var query = "";
+  var editingId = null;
+  var editingPinned = false;
+  var deleteArmed = false;
+  var saveTimer = null;
+  var toastTimer = null;
+
+  function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
+  function now(){ return Date.now(); }
+
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var parsed = JSON.parse(raw);
+        if(Array.isArray(parsed)) { notes = parsed; return; }
+      }
+    }catch(e){}
+    /* 首次打开：放一条置顶的欢迎笔记，删掉就不会再出现 */
+    notes = [{
+      id: uid(),
+      title: "欢迎来到记东西 👋".replace(" 👋",""),
+      body: "这是一个干净清爽的小笔记本：\n\n· 点右上角「新建笔记」开始记\n· 写字时自动保存，不用按保存键\n· 重要的笔记点图钉置顶，永远排在最前面\n· 顶部可以搜索，也可以按分类筛选\n· 换手机或浏览器前，记得用底部的「导出备份」存一份\n\n这条是示例，点开它就能编辑，不需要了直接删掉。",
+      cat: "想法",
+      pinned: true,
+      createdAt: now(),
+      updatedAt: now()
+    }];
+    persist();
+  }
+
+  function persist(){
+    saveDot.className = "dot saving";
+    saveText.textContent = "保存中…";
+    try{
+      localStorage.setItem(KEY, JSON.stringify(notes));
+      setTimeout(function(){
+        saveDot.className = "dot";
+        saveText.textContent = "已保存在本机";
+      }, 250);
+    }catch(e){
+      saveDot.className = "dot saving";
+      saveText.textContent = "保存失败：浏览器存储空间不足";
+    }
+  }
+
+  function toast(msg){
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ toastEl.classList.remove("show"); }, 2200);
+    }
+
+  function fmtTime(ts){
+    var d = new Date(ts), t = new Date();
+    var sameDay = d.getFullYear()===t.getFullYear() && d.getMonth()===t.getMonth() && d.getDate()===t.getDate();
+    var y = new Date(t); y.setDate(t.getDate()-1);
+    var isYest = d.getFullYear()===y.getFullYear() && d.getMonth()===y.getMonth() && d.getDate()===y.getDate();
+    var hh = String(d.getHours()).padStart(2,"0"), mm = String(d.getMinutes()).padStart(2,"0");
+    if(sameDay){
+      var diff = Math.floor((t - d)/60000);
+      if(diff < 1) return "刚刚";
+      if(diff < 60) return diff + " 分钟前";
+      return "今天 " + hh + ":" + mm;
+    }
+    if(isYest) return "昨天 " + hh + ":" + mm;
+    return (d.getMonth()+1) + "月" + d.getDate() + "日";
+  }
+  function fmtFull(ts){
+    var d = new Date(ts);
+    return d.getFullYear() + "年" + (d.getMonth()+1) + "月" + d.getDate() + "日 " +
+      String(d.getHours()).padStart(2,"0") + ":" + String(d.getMinutes()).padStart(2,"0");
+  }
+
+  function visibleNotes(){
+    var q = query.trim().toLowerCase();
+    var list = notes.filter(function(n){
+      if(filter === "置顶" && !n.pinned) return false;
+      if(filter !== "全部" && filter !== "置顶" && n.cat !== filter) return false;
+      if(q){
+        var hay = (n.title + "\n" + n.body + "\n" + n.cat).toLowerCase();
+        if(hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+    list.sort(function(a,b){
+      if(a.pinned !== b.pinned) return a.pinned ? -1 : 1;
+      return b.updatedAt - a.updatedAt;
+    });
+    return list;
+  }
+
+  function pinSVG(){
+    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 17v5"/><path d="M9 3h6l1 7 3 3H5l3-3z"/></svg>';
+  }
+  function trashSVG(){
+    return '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+  }
+
+  function renderChips(){
+    chipsEl.innerHTML = "";
+    var defs = [{name:"全部", count:notes.length, color:null}];
+    var pinnedCount = notes.filter(function(n){return n.pinned;}).length;
+    defs.push({name:"置顶", count:pinnedCount, color:null, pin:true});
+    CATEGORIES.forEach(function(c){
+      var cnt = notes.filter(function(n){return n.cat===c;}).length;
+      if(cnt > 0 || filter === c) defs.push({name:c, count:cnt, color:CAT_COLORS[c]});
+    });
+    defs.forEach(function(d){
+      var b = document.createElement("button");
+      b.className = "chip";
+      b.setAttribute("aria-pressed", filter === d.name ? "true" : "false");
+      var inner = "";
+      if(d.pin) inner += pinSVG();
+      else if(d.color) inner += '<span class="cdot" style="background:' + d.color + '"></span>';
+      inner += '<span></span><span class="cnt"></span>';
+      b.innerHTML = inner;
+      b.children[d.pin ? 1 : (d.color ? 1 : 0)].textContent = d.name;
+      b.querySelector(".cnt").textContent = d.count;
+      b.addEventListener("click", function(){ filter = d.name; render(); });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function render(){
+    renderChips();
+    statTotal.textContent = notes.length;
+    statPinned.textContent = notes.filter(function(n){return n.pinned;}).length;
+
+    var list = visibleNotes();
+    grid.innerHTML = "";
+    emptyAll.classList.toggle("hidden", notes.length !== 0);
+    emptyFilter.classList.toggle("hidden", !(notes.length > 0 && list.length === 0));
+    grid.classList.toggle("hidden", list.length === 0);
+
+    list.forEach(function(n){
+      var card = document.createElement("article");
+      card.className = "card" + (n.pinned ? " is-pinned" : "");
+      card.setAttribute("aria-label", n.title || "无标题笔记");
+
+      var top = document.createElement("div"); top.className = "card-top";
+      var h = document.createElement("h3"); h.textContent = n.title || "无标题";
+      var pinBtn = document.createElement("button");
+      pinBtn.className = "icon-btn" + (n.pinned ? " active" : "");
+      pinBtn.setAttribute("aria-label", n.pinned ? "取消置顶" : "置顶这条笔记");
+      pinBtn.setAttribute("aria-pressed", n.pinned ? "true" : "false");
+      pinBtn.innerHTML = pinSVG();
+      pinBtn.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        n.pinned = !n.pinned;
+        n.updatedAt = n.updatedAt; /* 置顶不改更新时间排序依据之外，仅刷新 */
+        persist(); render();
+        toast(n.pinned ? "已置顶" : "已取消置顶");
+      });
+      var delBtn = document.createElement("button");
+      delBtn.className = "icon-btn";
+      delBtn.setAttribute("aria-label", "删除这条笔记");
+      delBtn.innerHTML = trashSVG();
+      delBtn.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        card.classList.add("confirming");
+        var yes = card.querySelector(".del-yes");
+        if(yes) yes.focus();
+      });
+      top.appendChild(h); top.appendChild(pinBtn); top.appendChild(delBtn);
+
+      var body = document.createElement("p"); body.className = "body";
+      body.textContent = n.body || "";
+
+      var foot = document.createElement("div"); foot.className = "card-foot";
+      var tag = document.createElement("span"); tag.className = "tag";
+      var dot = document.createElement("span"); dot.className = "cdot";
+      dot.style.background = CAT_COLORS[n.cat] || CAT_COLORS["其他"];
+      var tagText = document.createElement("span"); tagText.textContent = n.cat;
+      tag.appendChild(dot); tag.appendChild(tagText);
+      var time = document.createElement("time");
+      time.textContent = fmtTime(n.updatedAt);
+      time.title = "最后编辑：" + fmtFull(n.updatedAt);
+      foot.appendChild(tag); foot.appendChild(time);
+
+      var confirm = document.createElement("div"); confirm.className = "del-confirm";
+      var cspan = document.createElement("span"); cspan.textContent = "删掉这条？";
+      var yesB = document.createElement("button"); yesB.className = "btn-danger del-yes"; yesB.textContent = "删除";
+      yesB.addEventListener("click", function(ev){
+        ev.stopPropagation();
+        notes = notes.filter(function(x){ return x.id !== n.id; });
+        persist(); render(); toast("已删除");
+      });
+      var noB = document.createElement("button"); noB.className = "btn-ghost"; noB.textContent = "取消";
+      noB.addEventListener("click", function(ev){ ev.stopPropagation(); card.classList.remove("confirming"); });
+      confirm.appendChild(cspan); confirm.appendChild(yesB); confirm.appendChild(noB);
+
+      card.appendChild(top); card.appendChild(body); card.appendChild(foot); card.appendChild(confirm);
+      card.addEventListener("click", function(){ openEditor(n.id); });
+      card.tabIndex = 0;
+      card.setAttribute("role","button");
+      card.addEventListener("keydown", function(ev){
+        if((ev.key === "Enter" || ev.key === " ") && ev.target === card){ ev.preventDefault(); openEditor(n.id); }
+      });
+      grid.appendChild(card);
+    });
+  }
+
+  /* ---------- 编辑器 ---------- */
+  CATEGORIES.forEach(function(c){
+    var o = document.createElement("option"); o.value = c; o.textContent = c; fCat.appendChild(o);
+  });
+
+  function currentNote(){
+    for(var i=0;i<notes.length;i++) if(notes[i].id === editingId) return notes[i];
+    return null;
+  }
+
+  function openEditor(id){
+    var n = null;
+    if(id){
+      for(var i=0;i<notes.length;i++) if(notes[i].id === id) n = notes[i];
+    }
+    if(!n){
+      n = { id: uid(), title:"", body:"", cat: (filter !== "全部" && filter !== "置顶") ? filter : "其他", pinned:false, createdAt: now(), updatedAt: now(), draft:true };
+      notes.unshift(n);
+    }
+    editingId = n.id;
+    editingPinned = !!n.pinned;
+    deleteArmed = false;
+    btnDelete.classList.toggle("hidden", !!n.draft);
+    btnDelete.classList.remove("armed");
+    btnDeleteText.textContent = "删除";
+    fTitle.value = n.title || "";
+    fBody.value = n.body || "";
+    fCat.value = CATEGORIES.indexOf(n.cat) > -1 ? n.cat : "其他";
+    fPin.setAttribute("aria-pressed", editingPinned ? "true" : "false");
+    editorState.textContent = n.draft ? "新笔记 · 输入即保存" : "正在编辑";
+    updateMeta(n);
+    overlay.classList.add("open");
+    document.body.style.overflow = "hidden";
+    setTimeout(function(){ (n.title ? fBody : fTitle).focus(); }, 60);
+  }
+
+  function updateMeta(n){
+    var chars = (fTitle.value + fBody.value).length;
+    editorMeta.textContent = "共 " + chars + " 字" + (n && !n.draft ? " · 最后编辑 " + fmtFull(n.updatedAt) : "");
+  }
+
+  function syncFromEditor(){
+    var n = currentNote(); if(!n) return;
+    n.title = fTitle.value.trim();
+    n.body = fBody.value;
+    n.cat = fCat.value;
+    n.pinned = editingPinned;
+    var hasContent = n.title.length > 0 || n.body.trim().length > 0;
+    if(n.draft && !hasContent){ updateMeta(n); return; }
+    if(n.draft && hasContent){
+      n.draft = false;
+      btnDelete.classList.remove("hidden");
+      editorState.textContent = "正在编辑";
+    }
+    n.updatedAt = now();
+    updateMeta(n);
+    editorState.textContent = "已自动保存 · " + fmtTime(n.updatedAt);
+    persist(); render();
+  }
+
+  function queueSync(){
+    editorState.textContent = "输入中…";
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(syncFromEditor, 350);
+  }
+
+  function closeEditor(){
+    clearTimeout(saveTimer);
+    syncFromEditor();
+    var n = currentNote();
+    if(n && n.draft && !n.title && !n.body.trim()){
+      notes = notes.filter(function(x){ return x.id !== n.id; });
+      persist(); render();
+    }
+    editingId = null;
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+    render();
+  }
+
+  fTitle.addEventListener("input", queueSync);
+  fBody.addEventListener("input", queueSync);
+  fCat.addEventListener("change", syncFromEditor);
+  fPin.addEventListener("click", function(){
+    editingPinned = !editingPinned;
+    fPin.setAttribute("aria-pressed", editingPinned ? "true" : "false");
+    syncFromEditor();
+  });
+  btnDelete.addEventListener("click", function(){
+    if(!deleteArmed){
+      deleteArmed = true;
+      btnDelete.classList.add("armed");
+      btnDeleteText.textContent = "再点一次确认删除";
+      setTimeout(function(){ deleteArmed = false; btnDelete.classList.remove("armed"); btnDeleteText.textContent = "删除"; }, 3000);
+      return;
+    }
+    notes = notes.filter(function(x){ return x.id !== editingId; });
+    persist();
+    editingId = null;
+    overlay.classList.remove("open");
+    document.body.style.overflow = "";
+    render(); toast("已删除");
+  });
+  document.getElementById("btnDone").addEventListener("click", closeEditor);
+  document.getElementById("btnCloseEditor").addEventListener("click", closeEditor);
+  overlay.addEventListener("click", function(ev){ if(ev.target === overlay) closeEditor(); });
+  document.addEventListener("keydown", function(ev){
+    if(ev.key === "Escape" && overlay.classList.contains("open")) closeEditor();
+    if((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "k"){
+      ev.preventDefault(); searchInput.focus();
+    }
+  });
+
+  /* ---------- 搜索与筛选 ---------- */
+  searchInput.addEventListener("input", function(){
+    query = searchInput.value;
+    searchBox.classList.toggle("has-text", query.length > 0);
+    render();
+  });
+  document.getElementById("clearSearch").addEventListener("click", function(){
+    searchInput.value = ""; query = ""; searchBox.classList.remove("has-text"); render(); searchInput.focus();
+  });
+  document.getElementById("btnResetFilter").addEventListener("click", function(){
+    filter = "全部"; query = ""; searchInput.value = ""; searchBox.classList.remove("has-text"); render();
+  });
+
+  /* ---------- 新建 ---------- */
+  function newNote(){ openEditor(null); }
+  document.getElementById("btnNew").addEventListener("click", newNote);
+  document.getElementById("btnNewEmpty").addEventListener("click", newNote);
+  document.getElementById("fabNew").addEventListener("click", newNote);
+
+  /* ---------- 导出 / 导入 ---------- */
+  document.getElementById("btnExport").addEventListener("click", function(){
+    var real = notes.filter(function(n){ return !n.draft; });
+    var blob = new Blob([JSON.stringify({ app:"记东西小工具", exportedAt:new Date().toISOString(), notes:real }, null, 2)], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    var d = new Date();
+    a.href = url;
+    a.download = "记东西备份-" + d.getFullYear() + String(d.getMonth()+1).padStart(2,"0") + String(d.getDate()).padStart(2,"0") + ".json";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 800);
+    toast("备份已导出，共 " + real.length + " 条");
+  });
+  var fileImport = document.getElementById("fileImport");
+  document.getElementById("btnImport").addEventListener("click", function(){ fileImport.click(); });
+  fileImport.addEventListener("change", function(){
+    var f = fileImport.files && fileImport.files[0];
+    fileImport.value = "";
+    if(!f) return;
+    var reader = new FileReader();
+    reader.onload = function(){
+      try{
+        var data = JSON.parse(String(reader.result));
+        var arr = Array.isArray(data) ? data : data.notes;
+        if(!Array.isArray(arr)) throw new Error("bad");
+        var imported = 0;
+        arr.forEach(function(item){
+          if(!item || typeof item !== "object") return;
+          notes.push({
+            id: uid() + imported,
+            title: String(item.title || "").slice(0,200),
+            body: String(item.body || ""),
+            cat: CATEGORIES.indexOf(item.cat) > -1 ? item.cat : "其他",
+            pinned: !!item.pinned,
+            createdAt: Number(item.createdAt) || now(),
+            updatedAt: Number(item.updatedAt) || now()
+          });
+          imported++;
+        });
+        persist(); render();
+        toast(imported > 0 ? "已导入 " + imported + " 条笔记" : "文件里没有可导入的笔记");
+      }catch(e){
+        toast("导入失败：这不是有效的备份文件");
+      }
+    };
+    reader.readAsText(f);
+  });
+
+  load();
+  render();
+})();
+</script>
+</body>
+</html>
